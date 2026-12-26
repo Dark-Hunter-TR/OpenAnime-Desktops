@@ -263,8 +263,78 @@
     }
 
     const headerRight = document.querySelector(".header-right");
-    if (headerRight) {
-      setStyleIfChanged(headerRight, "margin-right", `${CONTROLS_WIDTH / currentZoom}px`);
+    const padPx = `${CONTROLS_WIDTH / currentZoom}px`;
+    const headerRightVisible = !!(headerRight && headerRight.getBoundingClientRect().width > 0);
+    if (headerRightVisible) {
+      setStyleIfChanged(headerRight, "margin-right", padPx);
+      // Normal sayfaya dönüldüyse önceki özel sayfa boşluğunu temizle
+      document.querySelectorAll('[data-oa-wc-pad="1"]').forEach((el) => {
+        const p = el.getAttribute("data-oa-wc-prop") || "padding-right";
+        el.style.removeProperty(p);
+        el.removeAttribute("data-oa-wc-pad");
+        el.removeAttribute("data-oa-wc-prop");
+      });
+    } else if (_wcPlatform !== "macos") {
+      // Çizim/editör gibi görünür .header-right içermeyen tam ekran sayfalarda
+      // sağ üstte pencere kontrolleriyle (- □ ×) çakışan butonları tespit edip
+      // bulundukları üst şeride veya sağ gruba boşluk ver.
+      const winW = window.innerWidth;
+      const safeEdge = winW - (CONTROLS_WIDTH / currentZoom) - 12;
+      let padded = document.querySelector('[data-oa-wc-pad="1"]');
+      if (padded && !document.body.contains(padded)) padded = null;
+
+      if (padded) {
+        const prop = padded.getAttribute("data-oa-wc-prop") || "padding-right";
+        if (prop === "padding-right") {
+          setStyleIfChanged(padded, "box-sizing", "border-box");
+        }
+        setStyleIfChanged(padded, prop, padPx);
+      } else {
+        const allBtns = document.querySelectorAll("button, a, [role='button']");
+        for (let i = 0; i < allBtns.length; i++) {
+          const btn = allBtns[i];
+          if (btn.closest("#tauri-controls-container, .tauri-window-controls")) continue;
+          const br = btn.getBoundingClientRect();
+          if (br.width === 0 || br.height === 0 || br.top > 56 || br.height > 64 || br.right <= safeEdge) continue;
+
+          // Sağ üstteki butonun doğrudan parent'ından yukarı yürüyerek
+          // pencere kontrollerinin altında kalmayan en uygun kapsayıcıyı bul
+          let target = btn.parentElement;
+          let prop = "margin-right";
+          while (target && target !== document.body && target !== document.documentElement) {
+            const cs = window.getComputedStyle(target);
+            const r = target.getBoundingClientRect();
+            const isTopBar = r.top <= 6 && r.height >= 32 && r.height <= 80 && r.width >= winW * 0.65;
+            if (isTopBar) {
+              prop = "padding-right";
+              break;
+            }
+            // Sağ kenara dayalı flex/grup kapsayıcıyı doğrudan sola kaydır
+            if (r.right > safeEdge && r.height <= 72 && r.width < winW * 0.55) {
+              if (cs.position === "absolute" || cs.position === "fixed" || cs.marginLeft === "auto" || (target.parentElement && window.getComputedStyle(target.parentElement).justifyContent === "space-between")) {
+                prop = "margin-right";
+                break;
+              }
+            }
+            target = target.parentElement;
+          }
+
+          if (!target || target === document.body || target === document.documentElement) {
+            target = btn.parentElement;
+            prop = "margin-right";
+          }
+
+          if (target) {
+            target.setAttribute("data-oa-wc-pad", "1");
+            target.setAttribute("data-oa-wc-prop", prop);
+            if (prop === "padding-right") {
+              setStyleIfChanged(target, "box-sizing", "border-box");
+            }
+            setStyleIfChanged(target, prop, padPx);
+            break;
+          }
+        }
+      }
     }
     if (topbar && topbar.style.marginRight && topbar.style.marginRight !== "0px") {
       topbar.style.removeProperty("margin-right");
