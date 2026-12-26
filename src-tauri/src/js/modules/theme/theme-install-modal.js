@@ -264,13 +264,6 @@ function showThemeInstallModal() {
   overlay.className = "content-dialog-smoke svelte-f1dwd4 darken";
   overlay.style.cssText = "position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; z-index: 9999999 !important; transition: opacity 0.083s ease; opacity: 0;";
 
-  // openani.me'nin ağırlıklı Setsuki havuzu (bkz. updater-ui.js -> showUpdateModal).
-  const setsukiNames = ["sitting", "standing", "jumping", "leaning", "straight-on", "looking-down", "pajamas"];
-  const setsukiWeights = [16, 16, 16, 16, 16, 16, 4];
-  const setsukiPool = setsukiWeights.flatMap((weight, index) => Array(weight).fill(index));
-  const randomSetsukiIndex = setsukiPool[Math.floor(Math.random() * setsukiPool.length)];
-  const randomSetsuki = "/setsuki/" + setsukiNames[randomSetsukiIndex] + ".png";
-
   overlay.innerHTML = `
     <div id="tauri-theme-install-modal-wrap" class="content-dialog-container svelte-f1dwd4" style="display: flex !important; flex-direction: row !important; align-items: flex-start !important; justify-content: center !important; position: relative !important; gap: 8px !important; max-width: 600px; width: 100%; transform: scale(1.05); opacity: 0; transition: transform 0.167s cubic-bezier(0.33, 1, 0.68, 1), opacity 0.167s cubic-bezier(0.33, 1, 0.68, 1);">
       <div class="content-dialog size-max svelte-f1dwd4" role="dialog" aria-modal="true" id="theme-install-dialog">
@@ -284,9 +277,6 @@ function showThemeInstallModal() {
                 <h4 class="text-block type-subtitle svelte-9tjxrp">OpenAnime Theme Gerekli</h4>
                 <span class="text-block type-caption text-tertiary svelte-9tjxrp">Tema oluşturmak için ayrı bir uygulama</span>
               </div>
-            </div>
-            <div class="image-wrapper no-select loaded" id="setsuki">
-              <img alt="Setsuki" src="${randomSetsuki}">
             </div>
           </div>
           <div id="content" class="svelte-cc3kyp">

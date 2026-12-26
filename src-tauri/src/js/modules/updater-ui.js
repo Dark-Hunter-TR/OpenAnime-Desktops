@@ -423,15 +423,27 @@ function injectUpdaterSetting() {
   // Discord kartını bekle - önce Discord RPC kartının enjekte edilmiş olması gerek
   const discordCard = document.getElementById("tauri-discord-rpc-setting");
   if (!discordCard) {
-    // Discord kartı henüz yoksa, MutationObserver ile bekle
+    // Discord kartı henüz yoksa, tek bir paylaşılan observer ile bekle (sızıntı önleme)
+    if (window._oaUpdaterWaitObserver) return;
+    let _uWaitRaf = null;
     const waitObserver = new MutationObserver(() => {
-      const dCard = document.getElementById("tauri-discord-rpc-setting");
-      if (dCard) {
+      if (!window.location.pathname.includes("/settings")) {
         waitObserver.disconnect();
-        // Biraz bekle ki Discord kartının HTML'i tam otursun
-        setTimeout(() => injectUpdaterSetting(), 50);
+        window._oaUpdaterWaitObserver = null;
+        return;
       }
+      if (_uWaitRaf !== null) return;
+      _uWaitRaf = requestAnimationFrame(() => {
+        _uWaitRaf = null;
+        const dCard = document.getElementById("tauri-discord-rpc-setting");
+        if (dCard) {
+          waitObserver.disconnect();
+          window._oaUpdaterWaitObserver = null;
+          setTimeout(() => injectUpdaterSetting(), 50);
+        }
+      });
     });
+    window._oaUpdaterWaitObserver = waitObserver;
     waitObserver.observe(document.body, { childList: true, subtree: true });
     return;
   }

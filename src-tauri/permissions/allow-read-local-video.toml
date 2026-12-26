@@ -11,5 +11,9 @@ allow = [
     "read_file_head",
     "get_super_opening_video_url",
     "get_super_opening_video_data",
+    "list_bg_music_tracks",
+    "get_bg_music_data",
+    "add_custom_bg_music",
+    "remove_custom_bg_music",
     "oa_get_logo_textures"
 ]

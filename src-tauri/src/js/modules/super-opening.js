@@ -926,12 +926,16 @@
   function startSuperOpeningSettingsObserver() {
     if (!document.body) return;
 
+    let _soRafId = null;
     const observer = new MutationObserver(() => {
-      if (window.location.pathname.includes("/settings")) {
-        if (!document.getElementById("tauri-super-opening-setting")) {
+      if (!window.location.pathname.includes("/settings")) return;
+      if (_soRafId !== null) return;
+      _soRafId = requestAnimationFrame(() => {
+        _soRafId = null;
+        if (window.location.pathname.includes("/settings") && !document.getElementById("tauri-super-opening-setting")) {
           injectSuperOpeningSetting();
         }
-      }
+      });
     });
 
     observer.observe(document.body, { childList: true, subtree: true });

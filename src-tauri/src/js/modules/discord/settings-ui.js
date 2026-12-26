@@ -692,17 +692,23 @@ function startSettingsObserver() {
 
   if (settingsObserver) return;
 
+  let _settingsRafId = null;
   settingsObserver = new MutationObserver(() => {
-    const hasRpc = !!document.getElementById("tauri-discord-rpc-setting");
-    const hasSuper = !!document.getElementById(
-      "tauri-super-notifications-setting",
-    );
-    const hasUpdater = !!document.getElementById("tauri-updater-settings-card");
-    const hasSuperOpening = !!document.getElementById("tauri-super-opening-setting");
+    if (!window.location.pathname.includes("/settings")) return;
+    if (_settingsRafId !== null) return;
+    _settingsRafId = requestAnimationFrame(() => {
+      _settingsRafId = null;
+      if (!window.location.pathname.includes("/settings")) return;
 
-    if (hasRpc && hasSuper && hasUpdater && hasSuperOpening) return;
+      const hasRpc = !!document.getElementById("tauri-discord-rpc-setting");
+      const hasSuper = !!document.getElementById(
+        "tauri-super-notifications-setting",
+      );
+      const hasUpdater = !!document.getElementById("tauri-updater-settings-card");
+      const hasSuperOpening = !!document.getElementById("tauri-super-opening-setting");
 
-    if (window.location.pathname.includes("/settings")) {
+      if (hasRpc && hasSuper && hasUpdater && hasSuperOpening) return;
+
       if (!hasRpc) {
         injectDiscordRpcSetting();
       }
@@ -715,7 +721,7 @@ function startSettingsObserver() {
       if (!hasSuperOpening && typeof injectSuperOpeningSetting === "function") {
         injectSuperOpeningSetting();
       }
-    }
+    });
   });
 
   settingsObserver.observe(document.body, {

@@ -1042,6 +1042,14 @@ const COMMON_INIT_SCRIPT: &str = concat!(
     "\n/*@OA_HEAVY_END*/\n",
 
     // ──────────────────────────────────────────────
+    // BLOK 6B-2: ARKA PLAN MÜZİĞİ (Yalnızca main pencere)
+    // static/music/circle-the-halls.ts dosyasından IPC ile yüklenip loop çalar.
+    // ──────────────────────────────────────────────
+    "{\n",
+    include_str!("js/modules/bg-music.js"),
+    "\n}\n",
+
+    // ──────────────────────────────────────────────
     // BLOK 6C: (kaldırıldı) WebGPU teşhis aracı artık burada DEĞİL.
     // webgpu-inspector.js yalnızca debug derlemelerde, bu betiğin ÖNÜNE
     // eklenir (bkz. build_init_script / WEBGPU_INSPECTOR_SCRIPT).
@@ -1976,6 +1984,327 @@ async fn get_super_opening_video_data(app: tauri::AppHandle, variant: String) ->
     Ok(tauri::ipc::Response::new(bytes))
 }
 
+/// Yerleşik arka plan müzikleri (static/music/*.ts — bkz. tauri.conf.json > bundle.resources)
+const BUILTIN_BG_MUSIC: &[(&str, &str, &str)] = &[
+    ("circle-the-halls", "nekodex - circle the halls", "circle-the-halls.ts"),
+    ("hacker-music", "Hacker Müziği", "hacker-music.ts"),
+];
+
+#[derive(serde::Serialize, serde::Deserialize, Clone)]
+struct BgMusicTrack {
+    id: String,
+    name: String,
+    mime: String,
+    builtin: bool,
+    #[serde(default)]
+    filename: String,
+    #[serde(default)]
+    size: u64,
+}
+
+fn bg_music_custom_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    let dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("app_data_dir alınamadı: {}", e))?
+        .join("bg-music");
+    if !dir.exists() {
+        std::fs::create_dir_all(&dir)
+            .map_err(|e| format!("Müzik klasörü oluşturulamadı: {}", e))?;
+    }
+    Ok(dir)
+}
+
+fn bg_music_index_path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    Ok(bg_music_custom_dir(app)?.join("tracks.json"))
+}
+
+fn load_custom_bg_music_index(app: &tauri::AppHandle) -> Vec<BgMusicTrack> {
+    let Ok(path) = bg_music_index_path(app) else {
+        return Vec::new();
+    };
+    let Ok(content) = std::fs::read_to_string(&path) else {
+        return Vec::new();
+    };
+    serde_json::from_str::<Vec<BgMusicTrack>>(&content).unwrap_or_default()
+}
+
+fn save_custom_bg_music_index(
+    app: &tauri::AppHandle,
+    tracks: &[BgMusicTrack],
+) -> Result<(), String> {
+    let path = bg_music_index_path(app)?;
+    let json = serde_json::to_string_pretty(tracks)
+        .map_err(|e| format!("Müzik listesi serileştirilemedi: {}", e))?;
+    std::fs::write(&path, json).map_err(|e| format!("Müzik listesi yazılamadı: {}", e))
+}
+
+fn resolve_builtin_bg_music_path(app: &tauri::AppHandle, file_name: &str) -> Option<std::path::PathBuf> {
+    let mut candidates: Vec<std::path::PathBuf> = Vec::new();
+    let rel = format!("music/{}", file_name);
+
+    if let Ok(resource_path) = app.path().resolve(&rel, tauri::path::BaseDirectory::Resource) {
+        candidates.push(resource_path);
+    }
+
+    if let Ok(cwd) = std::env::current_dir() {
+        candidates.push(cwd.join("static").join("music").join(file_name));
+        if let Some(parent) = cwd.parent() {
+            candidates.push(parent.join("static").join("music").join(file_name));
+        }
+    }
+
+    if let Ok(exe_path) = std::env::current_exe() {
+        let mut cur = exe_path.parent();
+        for _ in 0..4 {
+            if let Some(dir) = cur {
+                candidates.push(dir.join("static").join("music").join(file_name));
+                candidates.push(dir.join("music").join(file_name));
+                cur = dir.parent();
+            } else {
+                break;
+            }
+        }
+    }
+
+    candidates.into_iter().find(|p| p.exists())
+}
+
+fn mime_for_audio_ext(ext: &str) -> &'static str {
+    match ext {
+        "mp3" => "audio/mpeg",
+        "ogg" | "opus" => "audio/ogg",
+        "wav" => "audio/wav",
+        "m4a" | "aac" | "mp4" => "audio/mp4",
+        "flac" => "audio/flac",
+        "webm" => "audio/webm",
+        _ => "audio/mpeg",
+    }
+}
+
+/// `.ts` / `.js` dosyasından `data:audio/...;base64,...` içeriğini ayıklar ve
+/// (ham baytlar, mime) çifti döndürür.
+fn decode_script_audio_data_uri(content: &str) -> Result<(Vec<u8>, String), String> {
+    const PREFIX: &str = "data:audio/";
+    let p_start = content
+        .find(PREFIX)
+        .ok_or_else(|| "Dosyada 'data:audio/...;base64,...' verisi bulunamadı".to_string())?;
+    let after_prefix = &content[p_start + "data:".len()..];
+    const B64_MARKER: &str = ";base64,";
+    let m_pos = after_prefix
+        .find(B64_MARKER)
+        .ok_or_else(|| "Data URI içinde ';base64,' işareti bulunamadı".to_string())?;
+    let mime = after_prefix[..m_pos].trim().to_string();
+    let rest = &after_prefix[m_pos + B64_MARKER.len()..];
+
+    // Tek tırnak, çift tırnak veya backtick kapanışını bul
+    let end = rest
+        .find(|c| c == '"' || c == '\'' || c == '`')
+        .unwrap_or(rest.len());
+
+    let cleaned: String = rest[..end].chars().filter(|c| !c.is_whitespace()).collect();
+    use base64::Engine as _;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(cleaned)
+        .map_err(|e| format!("Müzik base64 verisi çözülemedi: {}", e))?;
+
+    Ok((bytes, mime))
+}
+
+#[tauri::command]
+fn list_bg_music_tracks(app: tauri::AppHandle) -> Vec<BgMusicTrack> {
+    let mut out: Vec<BgMusicTrack> = BUILTIN_BG_MUSIC
+        .iter()
+        .map(|(id, name, file_name)| BgMusicTrack {
+            id: (*id).to_string(),
+            name: (*name).to_string(),
+            mime: "audio/mpeg".to_string(),
+            builtin: true,
+            filename: (*file_name).to_string(),
+            size: 0,
+        })
+        .collect();
+
+    if let Ok(dir) = bg_music_custom_dir(&app) {
+        for t in load_custom_bg_music_index(&app) {
+            if !t.filename.is_empty()
+                && !t.filename.contains('/')
+                && !t.filename.contains('\\')
+                && dir.join(&t.filename).exists()
+            {
+                out.push(t);
+            }
+        }
+    }
+
+    out
+}
+
+#[tauri::command]
+async fn get_bg_music_data(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    track_id: Option<String>,
+) -> Result<tauri::ipc::Response, String> {
+    if window.label() != "main" {
+        return Err("Background music is only enabled in the main window".to_string());
+    }
+
+    let wanted = track_id
+        .as_deref()
+        .filter(|s| !s.is_empty())
+        .unwrap_or("circle-the-halls");
+
+    // 1. Yerleşik parça mı?
+    if let Some((_, _, file_name)) = BUILTIN_BG_MUSIC.iter().find(|(id, _, _)| *id == wanted) {
+        let path = resolve_builtin_bg_music_path(&app, file_name)
+            .ok_or_else(|| format!("Yerleşik müzik dosyası bulunamadı: {}", file_name))?;
+        let content = tokio::fs::read_to_string(&path).await.map_err(|e| {
+            format!("Müzik .ts dosyası okunamadı ({}): {}", path.to_string_lossy(), e)
+        })?;
+        let (bytes, mime) = decode_script_audio_data_uri(&content)?;
+        dbg_log!(
+            "[BgMusic] Yerleşik müzik IPC ile taşınıyor: {} ({} bayt, {})",
+            wanted,
+            bytes.len(),
+            mime
+        );
+        return Ok(tauri::ipc::Response::new(bytes));
+    }
+
+    // 2. Kullanıcının eklediği özel parça mı?
+    let custom_dir = bg_music_custom_dir(&app)?;
+    let custom = load_custom_bg_music_index(&app)
+        .into_iter()
+        .find(|t| t.id == wanted)
+        .ok_or_else(|| format!("Müzik bulunamadı: {}", wanted))?;
+
+    if custom.filename.contains('/') || custom.filename.contains('\\') || custom.filename.contains("..") {
+        return Err("Geçersiz müzik dosya adı".to_string());
+    }
+    let path = custom_dir.join(&custom.filename);
+    if !path.exists() {
+        return Err(format!("Müzik dosyası diskte bulunamadı: {}", custom.name));
+    }
+
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_lowercase();
+
+    let bytes = if ext == "ts" || ext == "js" || ext == "mjs" || ext == "cjs" {
+        let content = tokio::fs::read_to_string(&path)
+            .await
+            .map_err(|e| format!("Müzik script dosyası okunamadı: {}", e))?;
+        let (decoded, _) = decode_script_audio_data_uri(&content)?;
+        decoded
+    } else {
+        tokio::fs::read(&path)
+            .await
+            .map_err(|e| format!("Müzik dosyası okunamadı: {}", e))?
+    };
+
+    dbg_log!(
+        "[BgMusic] Özel müzik IPC ile taşınıyor: {} ({} bayt, {})",
+        custom.name,
+        bytes.len(),
+        custom.mime
+    );
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
+#[tauri::command]
+async fn add_custom_bg_music(app: tauri::AppHandle) -> Result<BgMusicTrack, String> {
+    let file = rfd::AsyncFileDialog::new()
+        .set_title("Arka Plan Müziği Ekle (MP3, TS, JS, WAV, OGG...)")
+        .add_filter(
+            "Müzik Dosyaları (MP3, TS, JS, Ses)",
+            &["mp3", "ts", "js", "mjs", "wav", "ogg", "m4a", "flac", "webm", "aac", "opus"],
+        )
+        .pick_file()
+        .await
+        .ok_or_else(|| "cancelled".to_string())?;
+
+    let src_path = file.path().to_path_buf();
+    let ext = src_path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("mp3")
+        .to_lowercase();
+    let stem = src_path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("Özel Müzik")
+        .to_string();
+
+    let ts_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let id = format!("custom-{}", ts_ms);
+    let dest_name = format!("{}.{}", id, ext);
+    let custom_dir = bg_music_custom_dir(&app)?;
+    let dest_path = custom_dir.join(&dest_name);
+
+    let (mime, size) = if ext == "ts" || ext == "js" || ext == "mjs" || ext == "cjs" {
+        let content = tokio::fs::read_to_string(&src_path)
+            .await
+            .map_err(|e| format!("Dosya okunamadı: {}", e))?;
+        let (decoded, detected_mime) = decode_script_audio_data_uri(&content)?;
+        tokio::fs::write(&dest_path, content.as_bytes())
+            .await
+            .map_err(|e| format!("Dosya kopyalanamadı: {}", e))?;
+        (detected_mime, decoded.len() as u64)
+    } else {
+        let raw = tokio::fs::read(&src_path)
+            .await
+            .map_err(|e| format!("Dosya okunamadı: {}", e))?;
+        tokio::fs::write(&dest_path, &raw)
+            .await
+            .map_err(|e| format!("Dosya kopyalanamadı: {}", e))?;
+        (mime_for_audio_ext(&ext).to_string(), raw.len() as u64)
+    };
+
+    let track = BgMusicTrack {
+        id,
+        name: stem,
+        mime,
+        builtin: false,
+        filename: dest_name,
+        size,
+    };
+
+    let mut index = load_custom_bg_music_index(&app);
+    index.push(track.clone());
+    save_custom_bg_music_index(&app, &index)?;
+
+    dbg_log!("[BgMusic] Yeni özel müzik eklendi: {} ({})", track.name, track.mime);
+    Ok(track)
+}
+
+#[tauri::command]
+fn remove_custom_bg_music(app: tauri::AppHandle, track_id: String) -> Result<(), String> {
+    if BUILTIN_BG_MUSIC.iter().any(|(id, _, _)| *id == track_id) {
+        return Err("Yerleşik müzikler silinemez".to_string());
+    }
+
+    let custom_dir = bg_music_custom_dir(&app)?;
+    let mut index = load_custom_bg_music_index(&app);
+    if let Some(pos) = index.iter().position(|t| t.id == track_id) {
+        let removed = index.remove(pos);
+        if !removed.filename.contains('/') && !removed.filename.contains('\\') {
+            let p = custom_dir.join(&removed.filename);
+            if p.exists() {
+                let _ = std::fs::remove_file(p);
+            }
+        }
+        save_custom_bg_music_index(&app, &index)?;
+        dbg_log!("[BgMusic] Özel müzik silindi: {}", removed.name);
+    }
+    Ok(())
+}
+
 /// ────────────────────────────────────────────────────────────
 /// Dosya Seçme Dialogu
 /// ────────────────────────────────────────────────────────────
@@ -2651,6 +2980,10 @@ pub fn run() {
             get_local_video_token,
             get_super_opening_video_url,
             get_super_opening_video_data,
+            list_bg_music_tracks,
+            get_bg_music_data,
+            add_custom_bg_music,
+            remove_custom_bg_music,
             // "???"
             oa_open_easter_egg_window,
             // 🎥 Local video server — videoId ↔ dosya yolu eşlemesi kaydet

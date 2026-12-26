@@ -63,53 +63,28 @@
   function startObserver() {
     if (_obs) return;
     try {
-      _obs = new MutationObserver((mutations) => {
-        try {
-          runWithoutObserver(() => {
-            // Tema instant mode + UI setup her mutation'da
-            checkThemePageInstantMode();
-            setupThemeButton();
-            updateSidebarActiveState();
-            if (!isThemePageActive()) return;
-
-            // Tema sayfası aktif ise, yeni node'ları check et
-            for (const m of mutations) {
-              for (const node of m.addedNodes) {
-                if (node.nodeType !== 1) continue; // Element node'u değilse skip
-
-                // "need-more-info" class'ı → tema seçim UI render et
-                if (
-                  node.classList &&
-                  node.classList.contains("need-more-info")
-                ) {
-                  replaceAndShow();
-                  return;
-                }
-                // İçinde "need-more-info" element varsa → render et
-                if (
-                  node.querySelector &&
-                  node.querySelector(".need-more-info")
-                ) {
-                  replaceAndShow();
-                  return;
-                }
-                // THEMES yüklenmediyse, sayfa title'ını gizle
-                if (
-                  THEMES.length === 0 &&
-                  node.textContent &&
-                  (node.textContent.includes("Kişiselleştirilmiş") ||
-                    node.textContent.includes("Yapay zeka") ||
-                    node.textContent.includes("BETA"))
-                ) {
-                  hidePageTitle();
-                }
+      let _themeRafId = null;
+      _obs = new MutationObserver(() => {
+        // Hızlı sayfa geçişlerinde her DOM mutasyonunda senkron querySelector/textContent
+        // taraması yapmak ana thread'i kilitliyor — tek kareye (rAF) birleştir.
+        if (_themeRafId !== null) return;
+        _themeRafId = requestAnimationFrame(() => {
+          _themeRafId = null;
+          try {
+            runWithoutObserver(() => {
+              checkThemePageInstantMode();
+              setupThemeButton();
+              updateSidebarActiveState();
+              if (!isThemePageActive()) return;
+              if (THEMES.length === 0) {
+                hidePageTitle();
               }
-            }
-            replaceAndShow(); // Final render
-          });
-        } catch (e) {
-          console.error("[Theme] mutation callback error:", e);
-        }
+              replaceAndShow();
+            });
+          } catch (e) {
+            console.error("[Theme] mutation callback error:", e);
+          }
+        });
       });
       _obs.observe(document.body, { childList: true, subtree: true });
       runWithoutObserver(() => {

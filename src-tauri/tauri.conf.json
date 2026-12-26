@@ -21,7 +21,9 @@
     "createUpdaterArtifacts": true,
     "targets": "all",
     "resources": {
-      "../static/superlogo.mp4": "superlogo.mp4"
+      "../static/superlogo.mp4": "superlogo.mp4",
+      "../static/music/circle-the-halls.ts": "music/circle-the-halls.ts",
+      "../static/music/hacker-music.ts": "music/hacker-music.ts"
     },
     "icon": [
       "icons/icon.png",
