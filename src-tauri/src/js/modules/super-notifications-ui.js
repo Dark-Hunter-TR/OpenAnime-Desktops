@@ -445,10 +445,18 @@ function injectSuperNotificationsSetting() {
 
   const card = document.createElement("div");
   card.id = "tauri-super-notifications-setting";
-  card.className = `expander direction-down space-between ${expanderHash}`;
+  // `expandable` sınıfı sitenin kendi .expander-header hover/active
+  // geçişlerini (--fds-control-faster-duration) etkinleştirir.
+  card.className = `expander direction-down expandable space-between ${expanderHash}`;
   card.setAttribute("role", "region");
   card.innerHTML = buildSuperNotifCardHTML(isEnabled, isLogged, hashes);
   discordCard.after(card);
+
+  // Bu kartın açılabilir içeriği yok (yalnızca başlık + toggle); ileride
+  // içerik eklenirse sitenin orijinal açılma animasyonu otomatik bağlanır.
+  if (window.__oaSiteExpander && card.querySelector(".expander-content-anchor")) {
+    window.__oaSiteExpander.bind(card);
+  }
 
   const toggle = card.querySelector("#tauri-super-notifications-toggle");
   const statusText = card.querySelector("#tauri-super-notifications-status-text");

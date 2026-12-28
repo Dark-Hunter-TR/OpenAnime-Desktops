@@ -439,91 +439,20 @@ if (!document.getElementById("tauri-discord-rpc-custom-styles")) {
   }
 
   // [EVENTS] ─── Expander Başlığı Tıklama Olay Dinleyicisi
-  // Akıcı bir Fluent yükseklik geçişi (height transition) ve taşma durumlarında
-  // görünümü otomatik aşağı kaydırma işlemlerini gerçekleştirir.
-  if (header && content) {
-    header.addEventListener("click", () => {
-      const isExpanded = newCard.classList.contains("expanded");
-
-      if (dropdownWrapper) dropdownWrapper.classList.remove("open");
-      if (dropdownMenu)
-        dropdownMenu.style.setProperty("display", "none", "important");
-
-      content.style.setProperty(
-        "transition",
-        "height 0.25s cubic-bezier(0.55, 0, 0.1, 1)",
-        "important",
-      );
-      content.style.setProperty("overflow", "hidden", "important");
-
-      if (isExpanded) {
-        const currentHeight = content.scrollHeight;
-        content.style.setProperty("height", `${currentHeight}px`, "important");
-        content.offsetHeight;
-        newCard.classList.remove("expanded");
-        header.setAttribute("aria-expanded", "false");
-        content.style.setProperty("height", "0px", "important");
-        setTimeout(() => {
-          if (!newCard.classList.contains("expanded")) {
-            content.style.display = "none";
-          }
-        }, 250);
-      } else {
-        content.style.display = "block";
-        content.style.setProperty("height", "0px", "important");
-        content.offsetHeight;
-        newCard.classList.add("expanded");
-        header.setAttribute("aria-expanded", "true");
-        const targetHeight = content.scrollHeight;
-        content.style.setProperty("height", `${targetHeight}px`, "important");
-
-        const scrollParent = findScrollParentDiscord(newCard);
-        if (scrollParent) {
-          let startTime = null;
-          const duration = 250;
-          function scrollStep(timestamp) {
-            if (!startTime) startTime = timestamp;
-            const elapsed = timestamp - startTime;
-            const cardRect = newCard.getBoundingClientRect();
-            const parentRect =
-              scrollParent === document.documentElement ||
-              scrollParent === document.body
-                ? { bottom: window.innerHeight }
-                : scrollParent.getBoundingClientRect();
-            if (cardRect.bottom > parentRect.bottom) {
-              const diff = cardRect.bottom - parentRect.bottom;
-              if (
-                scrollParent === document.documentElement ||
-                scrollParent === document.body
-              ) {
-                window.scrollBy(0, diff);
-              } else {
-                scrollParent.scrollTop += diff;
-              }
-            }
-            if (elapsed < duration && newCard.classList.contains("expanded")) {
-              requestAnimationFrame(scrollStep);
-            }
-          }
-          requestAnimationFrame(scrollStep);
-        }
-
-        setTimeout(() => {
-          if (newCard.classList.contains("expanded")) {
-            content.style.setProperty("height", "auto", "important");
-            content.style.setProperty("overflow", "visible", "important");
-            newCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
-          }
-        }, 250);
-      }
+  // Sitenin kendi Expander bileşeninin açılma/kapanma animasyonu
+  // (bkz. expander-animation.js -> window.__oaSiteExpander)
+  if (window.__oaSiteExpander) {
+    window.__oaSiteExpander.bind(newCard, {
+      header,
+      content,
+      chevron,
+      scrollParent: findScrollParentDiscord(newCard),
+      beforeToggle: () => {
+        if (dropdownWrapper) dropdownWrapper.classList.remove("open");
+        if (dropdownMenu)
+          dropdownMenu.style.setProperty("display", "none", "important");
+      },
     });
-
-    if (chevron) {
-      chevron.addEventListener("click", (e) => {
-        e.stopPropagation();
-        header.click();
-      });
-    }
   }
 
   // [EVENTS] ─── Discord RPC Aktiflik Toggle (Aç/Kapat Anahtarı)

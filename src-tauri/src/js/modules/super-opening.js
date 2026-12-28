@@ -613,8 +613,10 @@
 
     const activeLabel = VARIANT_NAMES[activeVariant] || VARIANT_NAMES[VARIANTS.SUPER_LOGO];
 
-    const boltIconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>`;
-    const playIconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>`;
+    // Sitenin Fluent "regular" (boş/çizgi) ikonlarıyla birebir uyumlu yıldırım
+    // ve oynat ikonları (bkz. super-notifications-ui.js -> superNotifBellIconSvg).
+    const boltIconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M7.425 2.83A1.25 1.25 0 0 1 8.603 2h6.453a1.25 1.25 0 0 1 1.186 1.645L14.79 8h3.96c1.103 0 1.665 1.327.897 2.12L8.586 21.536c-1.054 1.088-2.872.106-2.541-1.372l1.27-5.668l-1.57-.006a1.75 1.75 0 0 1-1.641-2.337zm1.354.67l-3.262 9.157a.25.25 0 0 0 .234.333l2.502.01a.75.75 0 0 1 .729.914l-1.473 6.578L18.159 9.5h-4.41a.75.75 0 0 1-.71-.987l1.67-5.013z" fill="#fff"/></svg>`;
+    const playIconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M7.608 4.615a.75.75 0 0 0-1.108.659v13.452a.75.75 0 0 0 1.108.659l12.362-6.726a.75.75 0 0 0 0-1.318zM5 5.274c0-1.707 1.826-2.792 3.325-1.977l12.362 6.727c1.566.852 1.566 3.1 0 3.952L8.325 20.702C6.826 21.518 5 20.432 5 18.726z" fill="currentColor"/></svg>`;
 
     return `
       <h>
@@ -783,93 +785,19 @@
       });
     }
 
-    if (header && content) {
-      header.addEventListener("click", () => {
-        const isExpanded = newCard.classList.contains("expanded");
-        if (dropdownWrapper) dropdownWrapper.classList.remove("open");
-        if (dropdownMenu) dropdownMenu.style.setProperty("display", "none", "important");
-
-        if (isExpanded) {
-          newCard.classList.remove("expanded");
-          header.setAttribute("aria-expanded", "false");
-
-          content.style.setProperty(
-            "height",
-            `${content.scrollHeight}px`,
-            "important"
-          );
-          content.offsetHeight;
-          content.style.setProperty("height", "0px", "important");
-          content.style.setProperty("overflow", "hidden", "important");
-
-          setTimeout(() => {
-            if (!newCard.classList.contains("expanded")) {
-              content.style.setProperty("display", "none", "important");
-            }
-          }, 250);
-        } else {
-          newCard.classList.add("expanded");
-          header.setAttribute("aria-expanded", "true");
-
-          content.style.setProperty("display", "block", "important");
-          const targetHeight = content.scrollHeight;
-          content.style.setProperty("height", "0px", "important");
-          content.style.setProperty("overflow", "hidden", "important");
-          content.offsetHeight;
-          content.style.setProperty("height", `${targetHeight}px`, "important");
-
-          const scrollParent = findScrollParent(newCard);
-          if (scrollParent) {
-            const startScrollTop = scrollParent.scrollTop;
-            const cardRect = newCard.getBoundingClientRect();
-            const parentRect = scrollParent.getBoundingClientRect();
-
-            let targetScrollTop = startScrollTop;
-            if (cardRect.bottom > parentRect.bottom) {
-              targetScrollTop += cardRect.bottom - parentRect.bottom + 24;
-            }
-
-            const startTime = performance.now();
-            const duration = 300;
-
-            function scrollStep(now) {
-              const elapsed = now - startTime;
-              const progress = Math.min(elapsed / duration, 1);
-              const easeProgress =
-                progress < 0.5
-                  ? 2 * progress * progress
-                  : -1 + (4 - 2 * progress) * progress;
-
-              const currentTarget =
-                startScrollTop + (targetScrollTop - startScrollTop) * easeProgress;
-              if (scrollParent === document.documentElement) {
-                window.scrollTo(0, currentTarget);
-              } else {
-                scrollParent.scrollTop = currentTarget;
-              }
-
-              if (elapsed < duration && newCard.classList.contains("expanded")) {
-                requestAnimationFrame(scrollStep);
-              }
-            }
-            requestAnimationFrame(scrollStep);
-          }
-
-          setTimeout(() => {
-            if (newCard.classList.contains("expanded")) {
-              content.style.setProperty("height", "auto", "important");
-              content.style.setProperty("overflow", "visible", "important");
-            }
-          }, 250);
-        }
+    // Sitenin kendi Expander bileşeninin açılma/kapanma animasyonu
+    // (bkz. expander-animation.js -> window.__oaSiteExpander)
+    if (window.__oaSiteExpander) {
+      window.__oaSiteExpander.bind(newCard, {
+        header,
+        content,
+        chevron,
+        scrollParent: findScrollParent(newCard),
+        beforeToggle: () => {
+          if (dropdownWrapper) dropdownWrapper.classList.remove("open");
+          if (dropdownMenu) dropdownMenu.style.setProperty("display", "none", "important");
+        },
       });
-
-      if (chevron) {
-        chevron.addEventListener("click", (e) => {
-          e.stopPropagation();
-          header.click();
-        });
-      }
     }
 
     // Dropdown Event Handlers — seçim SADECE değeri kaydeder, sayfayı

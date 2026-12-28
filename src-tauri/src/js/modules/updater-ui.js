@@ -521,103 +521,24 @@ function bindSettingsCardEvents(card, hashes) {
 
   if (!header || !content) return;
 
-  // Header Tıklama Olayı (Görünüm Ayarları accordion gibi çalışır)
-  header.addEventListener("click", () => {
-    const isExpanded = card.classList.contains("expanded");
-    
-    // Menü açıksa ve accordion kapanıyorsa menüyü de kapat
-    const currentMenu = document.getElementById("tauri-updater-dropdown-menu") || dropdownMenu;
-    if (currentMenu) {
-      currentMenu.style.setProperty("display", "none", "important");
-    }
-    if (dropdownWrapper) {
-      dropdownWrapper.classList.remove("open");
-    }
-
-    // Yükseklik animasyonu hazırlıkları (Fluent Animasyon Eğrisi ile)
-    content.style.setProperty("transition", "height 0.25s cubic-bezier(0.55, 0, 0.1, 1)", "important");
-    content.style.setProperty("overflow", "hidden", "important");
-
-    if (isExpanded) {
-      // Kapanış Animasyonu
-      const currentHeight = content.scrollHeight;
-      content.style.setProperty("height", `${currentHeight}px`, "important");
-      
-      // Force reflow
-      content.offsetHeight;
-      
-      card.classList.remove("expanded");
-      header.setAttribute("aria-expanded", "false");
-      content.style.setProperty("height", "0px", "important");
-
-      // Animasyon bittiğinde display none yap
-      setTimeout(() => {
-        if (!card.classList.contains("expanded")) {
-          content.style.display = "none";
+  // Header Tıklama Olayı — sitenin kendi Expander bileşeninin
+  // açılma/kapanma animasyonu (bkz. expander-animation.js)
+  if (window.__oaSiteExpander) {
+    window.__oaSiteExpander.bind(card, {
+      header,
+      content,
+      chevron,
+      scrollParent: findScrollParent(card),
+      beforeToggle: () => {
+        // Menü açıksa ve accordion değişiyorsa menüyü de kapat
+        const currentMenu = document.getElementById("tauri-updater-dropdown-menu") || dropdownMenu;
+        if (currentMenu) {
+          currentMenu.style.setProperty("display", "none", "important");
         }
-      }, 250);
-    } else {
-      // Açılış Animasyonu
-      content.style.display = "block";
-      content.style.setProperty("height", "0px", "important");
-      
-      // Force reflow
-      content.offsetHeight;
-      
-      card.classList.add("expanded");
-      header.setAttribute("aria-expanded", "true");
-      
-      const targetHeight = content.scrollHeight;
-      content.style.setProperty("height", `${targetHeight}px`, "important");
-
-      // Dynamic real-time auto-scroll during the transition to prevent any scroll lock
-      const scrollParent = findScrollParent(card);
-      if (scrollParent) {
-        let startTime = null;
-        const duration = 250; // duration of CSS transition in ms
-        
-        function scrollStep(timestamp) {
-          if (!startTime) startTime = timestamp;
-          const elapsed = timestamp - startTime;
-          
-          const cardRect = card.getBoundingClientRect();
-          const parentRect = (scrollParent === document.documentElement || scrollParent === document.body)
-            ? { bottom: window.innerHeight }
-            : scrollParent.getBoundingClientRect();
-            
-          if (cardRect.bottom > parentRect.bottom) {
-            const diff = cardRect.bottom - parentRect.bottom;
-            if (scrollParent === document.documentElement || scrollParent === document.body) {
-              window.scrollBy(0, diff);
-            } else {
-              scrollParent.scrollTop += diff;
-            }
-          }
-          
-          if (elapsed < duration && card.classList.contains("expanded")) {
-            requestAnimationFrame(scrollStep);
-          }
+        if (dropdownWrapper) {
+          dropdownWrapper.classList.remove("open");
         }
-        requestAnimationFrame(scrollStep);
-      }
-
-      // Animasyon bittiğinde height auto yap ki dropdown menüler taşabilsin (overflow)
-      setTimeout(() => {
-        if (card.classList.contains("expanded")) {
-          content.style.setProperty("height", "auto", "important");
-          content.style.setProperty("overflow", "visible", "important");
-          // Final adjustment to ensure it is fully in view
-          card.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        }
-      }, 250);
-    }
-  });
-
-  // Chevron Tıklama Olayı
-  if (chevron) {
-    chevron.addEventListener("click", (e) => {
-      e.stopPropagation();
-      header.click();
+      },
     });
   }
 

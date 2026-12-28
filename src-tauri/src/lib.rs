@@ -992,6 +992,14 @@ const COMMON_INIT_SCRIPT: &str = concat!(
     "\n",
 
     // ──────────────────────────────────────────────
+    // BLOK 4C: SİTE ORİJİNAL EXPANDER ANİMASYONU
+    // Süper Açılış, Discord RPC, Süper Bildirimler ve Arka Plan Müziği
+    // ayar kartlarının açılma/kapanma geçişi için paylaşılan helper.
+    // ──────────────────────────────────────────────
+    include_str!("js/modules/expander-animation.js"),
+    "\n",
+
+    // ──────────────────────────────────────────────
     // BLOK 5: DISCORD RICH PRESENCE
     // Kendi IIFE bloğu içinde, updater yok.
     // ──────────────────────────────────────────────

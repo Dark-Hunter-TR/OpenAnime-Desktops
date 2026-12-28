@@ -666,49 +666,18 @@
       headerActions.addEventListener("click", (e) => e.stopPropagation());
     }
 
-    // Expander aç/kapat
-    if (header && content) {
-      header.addEventListener("click", () => {
-        const isExpanded = card.classList.contains("expanded");
-        if (dropdownWrapper) dropdownWrapper.classList.remove("open");
-        if (dropdownMenu) dropdownMenu.style.setProperty("display", "none", "important");
-
-        if (isExpanded) {
-          card.classList.remove("expanded");
-          header.setAttribute("aria-expanded", "false");
-          content.style.setProperty("height", `${content.scrollHeight}px`, "important");
-          content.offsetHeight;
-          content.style.setProperty("height", "0px", "important");
-          content.style.setProperty("overflow", "hidden", "important");
-          setTimeout(() => {
-            if (!card.classList.contains("expanded")) {
-              content.style.setProperty("display", "none", "important");
-            }
-          }, 250);
-        } else {
-          card.classList.add("expanded");
-          header.setAttribute("aria-expanded", "true");
-          content.style.setProperty("display", "block", "important");
-          const targetHeight = content.scrollHeight;
-          content.style.setProperty("height", "0px", "important");
-          content.style.setProperty("overflow", "hidden", "important");
-          content.offsetHeight;
-          content.style.setProperty("height", `${targetHeight}px`, "important");
-          setTimeout(() => {
-            if (card.classList.contains("expanded")) {
-              content.style.setProperty("height", "auto", "important");
-              content.style.setProperty("overflow", "visible", "important");
-            }
-          }, 250);
-        }
+    // Sitenin kendi Expander bileşeninin açılma/kapanma animasyonu
+    // (bkz. expander-animation.js -> window.__oaSiteExpander)
+    if (window.__oaSiteExpander) {
+      window.__oaSiteExpander.bind(card, {
+        header,
+        content,
+        chevron,
+        beforeToggle: () => {
+          if (dropdownWrapper) dropdownWrapper.classList.remove("open");
+          if (dropdownMenu) dropdownMenu.style.setProperty("display", "none", "important");
+        },
       });
-
-      if (chevron) {
-        chevron.addEventListener("click", (e) => {
-          e.stopPropagation();
-          header.click();
-        });
-      }
     }
 
     if (dropdownBtn && dropdownMenu && dropdownWrapper) {
