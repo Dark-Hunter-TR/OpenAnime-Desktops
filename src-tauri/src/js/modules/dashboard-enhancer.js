@@ -112,7 +112,7 @@
         "body.oa-dashboard-active .oa-set-body-inner,body.oa-dashboard-active .oa-season-body-inner{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:6px;padding:6px 0 2px 18px;}",
         // ── Fluent tasarım token'ları ──
         // Kaynak: fluent-svelte-extra (Button/TextBox/Expander token'ları) +
-        // /settings üzerinden ölçülmüş site değerleri (BELGELER/arayuz-bilgisi.md).
+        // /settings üzerinden ölçülmüş site değerleri (BELGELER/openanime-bulgulari/arayuz-bilgisi.md).
         "body.oa-dashboard-active{--oa-accent:hsla(199,99%,69%,1);--oa-accent-hover:hsla(199,99%,74%,1);--oa-fill-default:rgba(255,255,255,.061);--oa-fill-secondary:rgba(255,255,255,.083);--oa-fill-tertiary:rgba(255,255,255,.045);--oa-fill-input-active:rgba(255,255,255,.07);--oa-stroke:rgba(255,255,255,.0698);--oa-text-2:rgba(255,255,255,.786);--oa-text-3:rgba(255,255,255,.5);--oa-card:rgba(255,255,255,.0512);--oa-danger:#ff99a4;--oa-ok:rgba(59,199,133,.22);--oa-r-control:4px;--oa-r-panel:8px;--oa-fast:83ms;}",
         // Button (fluent .button.style-standard): fill + stroke, 83ms geçiş
         "body.oa-dashboard-active .oa-btn{font:inherit;font-size:12px;line-height:1.3;color:inherit;background:var(--oa-fill-default);border:1px solid var(--oa-stroke);border-radius:var(--oa-r-control);padding:3px 10px 4px;cursor:pointer;white-space:nowrap;transition:background var(--oa-fast) ease,border-color var(--oa-fast) ease,color var(--oa-fast) ease;}",
@@ -1554,7 +1554,7 @@
 
       box.appendChild(elv("div", "oa-sub-title", "FANSUB HAVUZU (dağıtımda kullanılır)"));
       var pool = elv("div", "oa-pool");
-      (set.fansubs || []).forEach(function (f, idx) {
+      (set.fansubs || []).forEach(function (_, idx) {
         pool.appendChild(buildFansubRow(set, idx));
       });
       var addFs = elv("button", "oa-btn", "+ Fansub ekle");
@@ -1623,39 +1623,6 @@
         upd();
       });
       return r;
-    }
-
-    // Katkıda bulunan havuzu: chip + ✕ ve ekleme inputu.
-    function buildContribPool(set) {
-      var kt = elv("div", "oa-row");
-      (set.contributors || []).forEach(function (c, idx) {
-        var chip = elv("span", "oa-ep-chip sel", c);
-        var x = elv("span", "oa-x", "✕");
-        x.addEventListener("click", function (e) {
-          e.stopPropagation();
-          var s = findSet(set.id);
-          s.contributors.splice(idx, 1);
-          saveSet(s);
-          render();
-        });
-        chip.appendChild(x);
-        kt.appendChild(chip);
-      });
-      var addInp = elv("input", "oa-input");
-      addInp.placeholder = "ekle + Enter";
-      addInp.addEventListener("keydown", function (e) {
-        e.stopPropagation();
-        if (e.key !== "Enter") return;
-        var v = addInp.value.trim();
-        if (!v) return;
-        var s = findSet(set.id);
-        s.contributors = s.contributors || [];
-        if (s.contributors.indexOf(v) === -1) s.contributors.push(v);
-        saveSet(s);
-        render();
-      });
-      kt.appendChild(addInp);
-      return kt;
     }
 
     // Satır içi yeniden adlandırma (native prompt Tauri'de güvenilir değil)

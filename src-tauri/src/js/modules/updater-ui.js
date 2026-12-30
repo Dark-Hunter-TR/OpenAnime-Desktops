@@ -33,11 +33,6 @@ try {
   }
 } catch (_) {}
 
-// Fluent System Icons (fluenticons.co)
-const downloadIconSvg = `
-<svg width="24" height="24" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M18.25 20.5a.75.75 0 1 1 0 1.5l-13 .004a.75.75 0 1 1 0-1.5l13-.004ZM11.648 2.012l.102-.007a.75.75 0 0 1 .743.648l.007.102-.001 13.685 3.722-3.72a.75.75 0 0 1 .976-.073l.085.073a.75.75 0 0 1 .072.976l-.073.084-4.997 4.997a.75.75 0 0 1-.976.073l-.085-.073-5.003-4.996a.75.75 0 0 1 .976-1.134l.084.072 3.719 3.714L11 2.755a.75.75 0 0 1 .648-.743l.102-.007-.102.007Z" fill="#fff"/></svg>
-`;
-
 // Native expander'lardan Svelte hash'lerini oku
 function getUpdaterSvelteHashes() {
   if (window.__tauriSettingsHashes) return window.__tauriSettingsHashes;
@@ -341,16 +336,6 @@ function buildSettingsCardHTML(hashes, dropdownHashes, isEnabled, activeChannel,
                 </button>
               </div>
             </div>
-            
-            <div id="tauri-updater-progress-panel" style="display:none;padding:12px;margin-top:4px;border-radius:4px;background:rgba(0,0,0,0.15);border:1px solid rgba(255,255,255,0.03);">
-              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;">
-                <span id="tauri-updater-status-text" class="text-block type-caption ${hashes.textBlockHash}" style="color:#fff;font-weight:500;">Güncelleme indiriliyor...</span>
-                <span id="tauri-updater-percent-text" class="text-block type-caption ${hashes.textBlockHash}" style="color:var(--fds-accent-default,#5865f2);font-weight:600;">0%</span>
-              </div>
-              <div style="width:100%;height:5px;background:rgba(255,255,255,0.08);border-radius:10px;overflow:hidden;">
-                <div id="tauri-updater-progress-bar" style="width:0%;height:100%;background:var(--fds-accent-default,#5865f2);transition:width 0.1s ease;border-radius:10px;"></div>
-              </div>
-            </div>
           </div>
           
         </div>
@@ -480,14 +465,14 @@ function injectUpdaterSetting() {
   if (window.__TAURI__) {
     window.__TAURI__.core.invoke("get_app_version").then(ver => {
       settingsCard.innerHTML = buildSettingsCardHTML(hashes, dropdownHashes, isEnabled, activeChannel, ver);
-      bindSettingsCardEvents(settingsCard, hashes);
+      bindSettingsCardEvents(settingsCard);
     }).catch(() => {
       settingsCard.innerHTML = buildSettingsCardHTML(hashes, dropdownHashes, isEnabled, activeChannel, "1.0.2-beta-02");
-      bindSettingsCardEvents(settingsCard, hashes);
+      bindSettingsCardEvents(settingsCard);
     });
   } else {
     settingsCard.innerHTML = buildSettingsCardHTML(hashes, dropdownHashes, isEnabled, activeChannel, "1.0.2-beta-02");
-    bindSettingsCardEvents(settingsCard, hashes);
+    bindSettingsCardEvents(settingsCard);
   }
 }
 
@@ -506,7 +491,7 @@ function findScrollParent(node) {
   return document.documentElement;
 }
 
-function bindSettingsCardEvents(card, hashes) {
+function bindSettingsCardEvents(card) {
   const header = card.querySelector("#tauri-updater-settings-header");
   const content = card.querySelector("#tauri-updater-settings-content");
   const chevron = card.querySelector("#tauri-updater-settings-chevron");
@@ -663,35 +648,6 @@ function bindSettingsCardEvents(card, hashes) {
   }
 }
 
-function showProgressPanel() {
-  const panel = document.getElementById("tauri-updater-progress-panel");
-  if (panel) {
-    panel.style.display = "block";
-    updateProgress(0);
-  }
-}
-
-function updateProgress(percent) {
-  const bar = document.getElementById("tauri-updater-progress-bar");
-  const text = document.getElementById("tauri-updater-percent-text");
-  if (bar) bar.style.width = `${percent}%`;
-  if (text) text.textContent = `${percent}%`;
-}
-
-function updateStatus(message, type = "info") {
-  const text = document.getElementById("tauri-updater-status-text");
-  if (!text) return;
-  text.textContent = message;
-  
-  if (type === "error") {
-    text.style.color = "#ff7b72";
-  } else if (type === "success") {
-    text.style.color = "#56d364";
-  } else {
-    text.style.color = "#fff";
-  }
-}
-
 // Güncelleme Modalı için Bağımsız CSS
 // Site build'i her yenilendiğinde Svelte hash class'ları (svelte-f1dwd4, svelte-cc3kyp, vs.)
 // değiştiği için bu modal artık siteden çekilen o class'lara güvenemiyor.
@@ -793,25 +749,6 @@ function injectModalStyles() {
       font-size: 12px;
       color: rgba(255, 255, 255, 0.85);
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-    }
-
-    #tauri-updater-modal-overlay #setsuki {
-      position: absolute;
-      right: 16px;
-      bottom: 0;
-      height: 100%;
-      aspect-ratio: 1;
-      object-fit: contain;
-      user-select: none;
-      pointer-events: none;
-      filter: drop-shadow(0 0 0.5rem hsla(0, 0%, 0%, 0.25));
-      z-index: 1;
-    }
-
-    #tauri-updater-modal-overlay #setsuki img {
-      height: 100%;
-      width: auto;
-      object-fit: contain;
     }
 
     #tauri-updater-modal-overlay #content {
@@ -969,15 +906,6 @@ function showUpdateModal(version, changelog, date, sourceLabel) {
   // gelebilir (ör. Beta kullanıcısına Stable sürümü düşer); kaynağı göster.
   const sourceSpan = sourceLabel ? ` • ${sourceLabel} kanalından` : "";
 
-  // openani.me'nin kendi Setsuki havuzu ve ağırlıkları (siteden 1:1 analiz
-  // edildi — OpenAnime-Theme/src/lib/DialogShell.svelte). "pajamas" diğer
-  // altısının dörtte biri sıklıkta çıkıyor, geri kalanı eşit ağırlıklı.
-  const setsukiNames = ["sitting", "standing", "jumping", "leaning", "straight-on", "looking-down", "pajamas"];
-  const setsukiWeights = [16, 16, 16, 16, 16, 16, 4];
-  const setsukiPool = setsukiWeights.flatMap((weight, index) => Array(weight).fill(index));
-  const randomSetsukiIndex = setsukiPool[Math.floor(Math.random() * setsukiPool.length)];
-  const randomSetsuki = "/setsuki/" + setsukiNames[randomSetsukiIndex] + ".png";
-
   overlay.innerHTML = `
     <div id="tauri-updater-modal-wrap" class="content-dialog-container svelte-f1dwd4" style="display: flex !important; flex-direction: row !important; align-items: flex-start !important; justify-content: center !important; position: relative !important; gap: 8px !important; max-width: 600px; width: 100%; transform: scale(1.05); opacity: 0; transition: transform 0.167s cubic-bezier(0.33, 1, 0.68, 1), opacity 0.167s cubic-bezier(0.33, 1, 0.68, 1);">
       <div class="content-dialog size-max svelte-f1dwd4" role="dialog" aria-modal="true" id="about-dialog">
@@ -1097,27 +1025,16 @@ function showUpdateModal(version, changelog, date, sourceLabel) {
   });
 
   activeUpdateOverlay = overlay;
-  setupProgressListener(overlay);
+  setupProgressListener();
 }
 
-function setupProgressListener(modalElement = null) {
+function setupProgressListener() {
   if (!window.__TAURI__) return;
 
   if (!window.hasUpdateProgressListener) {
     window.__TAURI__.event.listen("openanime://update-progress", (event) => {
       const data = event.payload;
       const percent = data.percent || 0;
-      
-      updateProgress(percent);
-      if (data.status === "downloading") {
-        updateStatus(`Güncelleme indiriliyor: %${percent}...`);
-      } else if (data.status === "finished") {
-        updateStatus("İndirme bitti, kuruluyor...", "success");
-      } else if (data.status === "success") {
-        updateStatus("Kurulum başlatıldı, uygulama kapanıyor.", "success");
-      } else if (data.status === "error") {
-        updateStatus(`Hata: ${data.message}`, "error");
-      }
 
       const modalEl = activeUpdateOverlay;
       if (modalEl && document.getElementById("tauri-updater-modal-overlay")) {

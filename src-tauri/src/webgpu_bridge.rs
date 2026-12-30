@@ -228,7 +228,6 @@ pub mod inner {
         pub hint: String,
         pub pkg_manager: String,
         pub missing_vulkan_packages: Vec<String>,
-        pub has_pkexec: bool,
         pub recommended_command: String,
         pub recommended_packages_id: String,
     }
@@ -467,8 +466,7 @@ pub mod inner {
                 let vendor = crate::gpu_detector::detect_vendor_only();
                 let missing_vulkan_packages = crate::gpu_detector::check_missing_icds(&vendor);
                 let pkg_manager = crate::gpu_detector::detect_pkg_manager();
-                let has_pkexec = crate::gpu_detector::has_pkexec();
-                
+
                 let recommended_packages_id = missing_vulkan_packages.first().cloned().unwrap_or_else(|| "all".to_string());
                 
                 let recommended_command = crate::gpu_detector::get_whitelisted_install_command(&pkg_manager, &recommended_packages_id)
@@ -494,7 +492,6 @@ pub mod inner {
                     hint,
                     pkg_manager,
                     missing_vulkan_packages,
-                    has_pkexec,
                     recommended_command,
                     recommended_packages_id,
                 };

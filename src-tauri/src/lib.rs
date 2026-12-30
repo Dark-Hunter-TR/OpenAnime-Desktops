@@ -32,7 +32,6 @@ mod gpu;
 #[cfg(target_os = "linux")]
 mod gpu_detector;
 mod webgpu_bridge;
-mod gpu_info;
 
 /// Performans modu kararı için paylaşılan durum.
 ///
@@ -289,14 +288,6 @@ fn build_base_init_script() -> String {
     {
         COMMON_INIT_SCRIPT.to_string()
     }
-}
-
-/// Logo animatörü ("Muptezel Anime" splash) base64 dokularını lazy döndürür.
-/// Eskiden COMMON_INIT_SCRIPT'e ~244KB gömülüp her webview'da parse ediliyordu;
-/// artık yalnızca ilgili varyant çalıştığında istenir (bkz. logo-animator.js).
-#[tauri::command]
-fn oa_get_logo_textures() -> String {
-    include_str!("js/modules/logo-animator/textures.js").to_string()
 }
 
 /// Performans modunu mevcut duruma göre yeniden uygula.
@@ -944,8 +935,7 @@ const COMMON_INIT_SCRIPT: &str = concat!(
     // değişmeden çalıştırır. Kendini Windows/macOS'ta (`isLinux` kontrolü) ve
     // overlay konumlandırılamıyorsa (__OA_OVERLAY_OK__, bkz. build_init_script)
     // devre dışı bırakır — BURADA ekstra bir platform dalına gerek yok.
-    // Sonraki bloklardaki webgpu-inspector.js/webgpu-detect.js'in
-    // navigator.gpu'yu bulabilmesi için ONLARDAN ÖNCE gelmeli.
+    // Sonraki blokların navigator.gpu'yu bulabilmesi için onlardan önce gelmeli.
     // ──────────────────────────────────────────────
     "\n/*@OA_HEAVY_BEGIN*/\n",
     include_str!("js/modules/webgpu-native-shim.js"),
@@ -1064,16 +1054,6 @@ const COMMON_INIT_SCRIPT: &str = concat!(
     // ──────────────────────────────────────────────
 
     // ──────────────────────────────────────────────
-    // BLOK 6D: WebGPU ADAPTER ALGILAMA
-    // navigator.gpu.requestAdapter() ile WebGPU'nun hangi GPU'yu kullandığını
-    // tespit eder ve Rust tarafına bildirir. (Super Opening'den sonra, video
-    // bloklarından önce gelir — GPU seçiminin ekrandaki ilk içerikten önce
-    // yapılması içindir.)
-    // ──────────────────────────────────────────────
-    include_str!("js/modules/webgpu-detect.js"),
-    "\n",
-
-    // ──────────────────────────────────────────────
     // BLOK 7: SAYFA KURTARMA & VİDEO İYİLEŞTİRİCİ
     // ──────────────────────────────────────────────
     include_str!("js/modules/page-recovery.js"),
@@ -1107,11 +1087,6 @@ const COMMON_INIT_SCRIPT: &str = concat!(
     // guard'ı + body.oa-dashboard-active CSS scoping'i). Sidebar gruplama,
     // form hafızası ve oynatıcı hatırlamayı içerir. Oynatıcı geri yükleme
     // TEK ATIMLIKTIR (sidebar gezinmesi başına 1 deneme, token korumalı).
-    //
-    // NOT: player-dialog-dismiss.js bilinçli olarak enjekte EDİLMEDİ —
-    // kendi observer'ı dialogu kapattıkça yeniden tetiklenip sonsuz
-    // tıklama döngüsüne giriyordu. Aynı işi enhancer'ın adım 2'si
-    // (dialogu kapat) zaten güvenli yapıyor.
     // ──────────────────────────────────────────────
     "\n/*@OA_HEAVY_BEGIN*/\n",
     include_str!("js/modules/dashboard-enhancer.js"),
@@ -1524,21 +1499,6 @@ async fn set_focused_window(
     Ok(())
 }
 
-#[tauri::command]
-async fn close_window_label(app: tauri::AppHandle, label: Option<String>) -> Result<(), String> {
-    let target = label.as_deref().unwrap_or("main");
-    if let Some(win) = app.get_webview_window(target) {
-        win.close()
-            .map_err(|e| format!("[Tauri] Pencere kapatma hatası: {}", e))?;
-        dbg_log!("[Tauri] Pencere kapatıldı: {}", target);
-    } else {
-        dbg_log!("[Tauri] Kapatılacak pencere bulunamadı: {}", target);
-    }
-    Ok(())
-}
-
-// (proxy_request kaldırıldı — hiçbir JS/frontend tarafından çağrılmıyordu.)
-
 /// `host` bir loopback/özel-ağ/link-local adresi mi? IP literal ise oktetlere
 /// bakar; "localhost" gibi hostname'leri de reddeder (DNS çözümü burada
 /// yapılmıyor — asıl SSRF koruması reqwest'in kendi bağlantısında değil,
@@ -1640,18 +1600,6 @@ async fn go_online(window: tauri::WebviewWindow) -> Result<(), String> {
         .map_err(|e| format!("Failed to parse online URL: {}", e))?;
     window.navigate(parsed_url)
         .map_err(|e| format!("Navigation failed: {}", e))
-}
-
-#[tauri::command]
-async fn go_offline(window: tauri::WebviewWindow) -> Result<(), String> {
-    let url = if cfg!(debug_assertions) {
-        "http://localhost:1420/".to_string()
-    } else {
-        "tauri://localhost/".to_string()
-    };
-    dbg_log!("[Tauri] Navigating offline to: {}", url);
-    window.navigate(url.parse().map_err(|e| format!("{}", e))?)
-        .map_err(|e| format!("Failed to navigate offline: {}", e))
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
@@ -1943,28 +1891,6 @@ fn resolve_super_opening_video_path(
     }
 
     candidates.into_iter().find(|(p, _)| p.exists())
-}
-
-/// ARTIK KULLANILMIYOR (bkz. get_super_opening_video_data): `openani.me`
-/// gibi PUBLIC bir HTTPS sayfasından `127.0.0.1`'e `<video src>` isteği,
-/// Chromium/WebView2'nin Private Network Access korumasına takılıp
-/// SESSİZCE engelleniyordu — video hiç görünmüyordu. Komut geriye dönük
-/// uyumluluk için duruyor, super-opening.js artık bunu çağırmıyor.
-#[tauri::command]
-fn get_super_opening_video_url(
-    app: tauri::AppHandle,
-    state: tauri::State<'_, Arc<local_video_server::LocalVideoState>>,
-) -> Result<String, String> {
-    let port = *state.port.lock().map_err(|e| e.to_string())?;
-    if port == 0 {
-        return Err("Local video server port not ready".to_string());
-    }
-
-    let (path, _mime) = resolve_super_opening_video_path(&app, SUPER_LOGO_MEDIA_NAMES)
-        .ok_or_else(|| "No super opening video file found on disk".to_string())?;
-    let path_str = path.to_string_lossy().to_string();
-    let encoded = percent_encoding::utf8_percent_encode(&path_str, percent_encoding::NON_ALPHANUMERIC).to_string();
-    Ok(format!("http://127.0.0.1:{}/local-video?path={}&t={}", port, encoded, state.token))
 }
 
 /// Süper Açılış MP4 videosunu (super_logo varyantı) doğrudan Tauri IPC
@@ -2592,8 +2518,7 @@ pub fn run() {
         .manage(ZoomState::default())
         .manage(PerfState::default())
         .manage(super_notifications::SuperNotifState::new())
-        .manage(local_video_state)
-        .manage(gpu_info::GpuState::default());
+        .manage(local_video_state);
 
     // DPI Proxy manager'ı oluştur (setup'tan önce olmalı)
     // .manage()'i setup'tan sonra kullanacağız
@@ -2982,11 +2907,9 @@ pub fn run() {
             clear_discord_presence,
             set_discord_rpc_enabled,
             set_focused_window,
-            close_window_label,
             // 🎥 Local video server — port sorgula & süper açılış videosu
             get_local_video_port,
             get_local_video_token,
-            get_super_opening_video_url,
             get_super_opening_video_data,
             list_bg_music_tracks,
             get_bg_music_data,
@@ -2998,11 +2921,9 @@ pub fn run() {
             fetch_css,
             check_connection,
             go_online,
-            go_offline,
             list_themes,
             load_theme,
             apply_theme_css,
-            logger::get_session_log,
             updater::get_app_version,
             updater::updater_check,
             updater::updater_download,
@@ -3013,8 +2934,6 @@ pub fn run() {
             reopen_with_proxy,
             set_zoom_level,
             get_zoom_level,
-            dpi_proxy::dpi_test_methods,
-            dpi_proxy::dpi_get_status,
             // Yerel dosya seçme dialogu
             pick_mp4_file,
             // 📄 Dosyanın ilk N baytını oku (IndexedDB dummy blob için)
@@ -3025,20 +2944,13 @@ pub fn run() {
             oa_js_log,
             // WebGPU teşhis — binary capture (LUT) dosyaya yaz
             oa_save_webgpu_capture,
-            // Logo animatörü base64 dokuları (lazy — bkz. oa_get_logo_textures)
-            oa_get_logo_textures,
             // Performans/verimlilik modu — JS oynatıcı durumunu bildirir
             oa_set_player_playing,
-            // GPU Bilgisi
-            gpu_info::oa_get_gpu_info,
-            gpu_info::oa_get_gpu_hint,
-            gpu_info::oa_set_webgpu_vendor,
             // Süper Bildirimler
             super_notifications::sn_set_enabled,
             super_notifications::sn_set_gateway_token,
             super_notifications::sn_set_auth_token,
             super_notifications::sn_set_account,
-            super_notifications::sn_open_notification,
             super_notifications::sn_test_toast,
             super_notifications::sn_test_notifications,
             // GPU tanılama (Vulkan/backend durumu, dağıtım-farkındalı hata mesajları)

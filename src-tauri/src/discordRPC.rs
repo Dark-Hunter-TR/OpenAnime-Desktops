@@ -8,12 +8,12 @@ use crate::{dbg_log, log};
 
 const CLIENT_ID: &str = "1063494862365806612";
 
-// Play/Pause rozetleri: #7bbfd8 daire + beyaz sembol (BELGELER/discord-icons/).
+// Play/Pause rozetleri: #7bbfd8 daire + beyaz sembol (BELGELER/varliklar/discord-icons/).
 // Discord small_image herkese açık bir URL ister; repo GitHub'da olduğundan
 // raw.githubusercontent.com üzerinden servis ediliyor (updater ile aynı yol).
 // NOT: URL'ler yalnızca bu PNG'ler main'e commit+push edildikten sonra çalışır.
-const PLAY_ICON_URL: &str = "https://raw.githubusercontent.com/Dark-Hunter-TR/OpenAnime-Desktops/main/BELGELER/discord-icons/play.png";
-const PAUSE_ICON_URL: &str = "https://raw.githubusercontent.com/Dark-Hunter-TR/OpenAnime-Desktops/main/BELGELER/discord-icons/pause.png";
+const PLAY_ICON_URL: &str = "https://raw.githubusercontent.com/Dark-Hunter-TR/OpenAnime-Desktops/main/BELGELER/varliklar/discord-icons/play.png";
+const PAUSE_ICON_URL: &str = "https://raw.githubusercontent.com/Dark-Hunter-TR/OpenAnime-Desktops/main/BELGELER/varliklar/discord-icons/pause.png";
 
 const DASHBOARD_MESSAGES: &[&str] = &[
     "MAKINE SU AN DEVASA BIR FIÇI ASIT ICIYOR AGZINDAN BURUNDAN KAN KARIŞIK KÖPÜKLER FIŞKIYOR CIKIS YOK",

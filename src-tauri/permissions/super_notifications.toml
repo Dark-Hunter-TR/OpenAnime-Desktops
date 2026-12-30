@@ -9,7 +9,6 @@ allow = [
     "sn_set_gateway_token",
     "sn_set_auth_token",
     "sn_set_account",
-    "sn_open_notification",
     "sn_test_toast",
     "sn_test_notifications"
 ]

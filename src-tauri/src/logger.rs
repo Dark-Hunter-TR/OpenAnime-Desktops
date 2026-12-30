@@ -5,7 +5,6 @@
 
 use std::fs::{File, OpenOptions};
 use std::io::Write;
-use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::SystemTime;
 use tauri::Manager;
@@ -119,15 +118,6 @@ pub fn write_to_file(line: &str) {
     }
 }
 
-/// Log dosyasının içeriğini döndür (frontend için)
-pub fn read_log() -> Result<String, String> {
-    if let Ok(logger) = LOGGER.lock() {
-        logger.read_content()
-    } else {
-        Err("Logger kitli".to_string())
-    }
-}
-
 /// Logger'ı başlat (setup'ta çağrılır)
 pub fn init(app: &tauri::AppHandle) {
     if let Ok(mut logger) = LOGGER.lock() {
@@ -139,7 +129,6 @@ pub fn init(app: &tauri::AppHandle) {
 
 struct SessionLoggerInner {
     file: Option<File>,
-    path: Option<PathBuf>,
     /// Son yazılan log satırı (dedup için)
     last_line: String,
     /// Son satırın kaç kere tekrarlandığı
@@ -150,7 +139,6 @@ impl SessionLoggerInner {
     fn new() -> Self {
         Self {
             file: None,
-            path: None,
             last_line: String::new(),
             repeat_count: 0,
         }
@@ -176,7 +164,6 @@ impl SessionLoggerInner {
         {
             Ok(file) => {
                 self.file = Some(file);
-                self.path = Some(log_path.clone());
                 self.last_line.clear();
                 self.repeat_count = 0;
 
@@ -244,13 +231,6 @@ impl SessionLoggerInner {
         }
     }
 
-    /// Log içeriğini oku
-    fn read_content(&self) -> Result<String, String> {
-        match &self.path {
-            Some(p) => std::fs::read_to_string(p).map_err(|e| format!("Log okunamadı: {}", e)),
-            None => Err("Log dosyası henüz oluşturulmadı".to_string()),
-        }
-    }
 }
 
 // ===== Zaman Damgası Yardımcıları =====
@@ -334,11 +314,4 @@ fn days_to_ymd(days: i64) -> (i64, u32, u32) {
 
 fn is_leap(year: i64) -> bool {
     (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
-}
-
-// ===== Tauri Komutu =====
-
-#[tauri::command]
-pub async fn get_session_log() -> Result<String, String> {
-    read_log()
 }

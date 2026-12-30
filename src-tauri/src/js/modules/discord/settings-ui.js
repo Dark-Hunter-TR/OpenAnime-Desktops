@@ -179,7 +179,6 @@ function buildCardHTML(isEnabled, hashes, dropdownHashes, activeVisibility) {
     iconHash,
     headerTitleHash,
     itemHeaderHash,
-    controlHash,
     textBlockHash,
     toggleContainerHash,
     toggleInputHash,

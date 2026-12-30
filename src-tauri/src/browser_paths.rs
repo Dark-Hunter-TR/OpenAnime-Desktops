@@ -230,7 +230,7 @@ struct Client {
 #[cfg(not(target_os = "windows"))]
 fn list_browsers() -> Vec<BrowserEntry> {
     // Linux: yalnız varsayılan tarayıcının adı raporlanır; profil yolu türetmesi
-    // kırılgan (bkz. tasarim-kayitli-tarayici-kesfi.md, Linux bölümü).
+    // kırılgan (bkz. BELGELER/proje-analizleri/tasarim-kayitli-tarayici-kesfi.md, Linux bölümü).
     let mut out = Vec::new();
     if let Ok(raw) = std::process::Command::new("xdg-settings")
         .args(["get", "default-web-browser"])

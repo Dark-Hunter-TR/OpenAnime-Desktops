@@ -778,7 +778,7 @@
     // TANI: fatal olmayanlar da (segment fetch hatası vb. hls.js kendi içinde
     // retry/level-switch ile toparlamaya çalışır ama sessiz kalır) — kanıtsız
     // ilerlemeyelim, hepsini gör.
-    hls.on(window.Hls.Events.ERROR, function (event, data) {
+    hls.on(window.Hls.Events.ERROR, function (_event, data) {
       var info = (data && (data.type + "/" + data.details)) || "?";
       var extra = data && data.response ? (" http=" + data.response.code) : "";
       if (data && data.fatal) {
@@ -787,14 +787,14 @@
         console.log(TS() + "[LocalPlayer] HLS hata (fatal degil):", info, extra);
       }
     });
-    hls.on(window.Hls.Events.MANIFEST_PARSED, function (event, data) {
+    hls.on(window.Hls.Events.MANIFEST_PARSED, function (_event, data) {
       console.log(TS() + "[LocalPlayer] HLS manifest parse edildi — level sayisi:", data && data.levels && data.levels.length, "video.duration:", video.duration);
     });
-    hls.on(window.Hls.Events.LEVEL_LOADED, function (event, data) {
+    hls.on(window.Hls.Events.LEVEL_LOADED, function (_event, data) {
       var d = data && data.details;
       console.log(TS() + "[LocalPlayer] HLS level yuklendi — toplam sure:", d && d.totalduration, "parca sayisi:", d && d.fragments && d.fragments.length, "live:", d && d.live);
     });
-    hls.on(window.Hls.Events.FRAG_LOADED, function (event, data) {
+    hls.on(window.Hls.Events.FRAG_LOADED, function (_event, data) {
       var f = data && data.frag;
       if (f && (f.sn === 0 || f.sn === 1 || f.sn === "initSegment")) {
         console.log(TS() + "[LocalPlayer] HLS parca yuklendi sn=" + f.sn + " url=" + (f.url || "").substring(0, 80));

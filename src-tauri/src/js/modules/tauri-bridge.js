@@ -221,7 +221,7 @@ window.__openAnimeIsLoggedIn = function() {
 
       // 2. Mock PushManager
       function MockPushManager() {}
-      MockPushManager.prototype.subscribe = function(options) {
+      MockPushManager.prototype.subscribe = function(_options) {
         return Promise.resolve(new MockPushSubscription());
       };
       MockPushManager.prototype.getSubscription = function() {

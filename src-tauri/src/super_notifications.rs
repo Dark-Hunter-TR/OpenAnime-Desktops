@@ -1838,19 +1838,3 @@ pub async fn sn_test_notifications(app: AppHandle) -> Result<usize, String> {
     }
     Ok(0)
 }
-
-/// Toast'a tıklandı — ana pencereyi göster ve ilgili sayfaya git.
-#[tauri::command]
-pub async fn sn_open_notification(app: AppHandle, url: Option<String>) -> Result<(), String> {
-    match url {
-        Some(u) => navigate_to(&app, &u),
-        None => {
-            // URL yok: yalnızca pencereyi öne getir. (restore_and_focus_window
-            // kullanılır — askıya alınmış webview'ı geri döndürmeyi de o yapar.)
-            if let Some(main) = app.get_webview_window("main") {
-                restore_and_focus_window(&main);
-            }
-        }
-    }
-    Ok(())
-}

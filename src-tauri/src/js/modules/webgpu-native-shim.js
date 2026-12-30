@@ -1627,11 +1627,6 @@
         panel.style.cssText = "margin-top: 15px; padding: 12px; background: rgba(255, 0, 0, 0.08); border: 1px solid rgba(255, 0, 0, 0.2); border-radius: 8px; font-family: monospace; font-size: 12px; color: #ff8888; text-align: left; width: 100%; box-sizing: border-box;";
         
         const adapterList = (diag.adapter_names || []).map(name => `<li>${name}</li>`).join("");
-        
-        const showInstallButton = diag.pkg_manager && diag.pkg_manager !== "unknown" && diag.has_pkexec;
-        const installBtnHtml = showInstallButton 
-          ? `<button id="vulkan-auto-install-btn" style="margin-left: 8px; padding: 6px 12px; background: #5865f2; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-family: inherit;">🚀 Otomatik Kur</button>`
-          : "";
 
         panel.innerHTML = `
           <details open>
@@ -1648,10 +1643,7 @@
               
               <div style="margin-top: 12px; display: flex; gap: 8px;">
                 <button id="vulkan-copy-cmd-btn" style="padding: 6px 12px; background: #3c4043; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-family: inherit;">📋 Komutu Kopyala</button>
-                ${installBtnHtml}
               </div>
-              
-              <div id="vulkan-install-term-log" style="display: none; margin-top: 12px; padding: 10px; background: #000; color: #0f0; border-radius: 4px; border: 1px solid rgba(255,255,255,0.1); max-height: 150px; overflow-y: auto; white-space: pre-wrap; font-family: monospace;"></div>
             </div>
           </details>
         `;
@@ -1670,49 +1662,6 @@
                 .catch(() => alert("Kopyalama başarısız oldu: " + diag.recommended_command));
             }
           });
-        }
-
-        // Bind auto install button
-        const installBtn = panel.querySelector("#vulkan-auto-install-btn");
-        const termLog = panel.querySelector("#vulkan-install-term-log");
-        if (installBtn && termLog) {
-          installBtn.addEventListener("click", () => {
-            const confirmMsg = `Şu komut sistem parolanız istenerek otomatik çalıştırılacak:\n\n${diag.recommended_command}\n\nDevam etmek istiyor musunuz?`;
-            if (window.confirm(confirmMsg)) {
-              installBtn.disabled = true;
-              installBtn.textContent = "⌛ Kuruluyor...";
-              termLog.style.display = "block";
-              termLog.textContent = "Kurulum başlatılıyor...\n";
-              
-              if (window.__TAURI__ && window.__TAURI__.core) {
-                window.__TAURI__.core.invoke("install_gpu_packages", { packageSet: diag.recommended_packages_id })
-                  .catch((err) => {
-                    termLog.textContent += `\n❌ Hata: ${err}\n`;
-                    installBtn.disabled = false;
-                    installBtn.textContent = "🚀 Otomatik Kur";
-                  });
-              }
-            }
-          });
-        }
-
-        // Listen for install progress updates
-        if (window.__TAURI__ && window.__TAURI__.event && typeof window.__TAURI__.event.listen === "function") {
-          window.__TAURI__.event.listen("openanime://install-progress", (event) => {
-            if (termLog) {
-              termLog.style.display = "block";
-              termLog.textContent = event.payload;
-              termLog.scrollTop = termLog.scrollHeight;
-              
-              // Reset button if installation finishes or fails
-              if (event.payload.includes("✅") || event.payload.includes("❌")) {
-                if (installBtn) {
-                  installBtn.disabled = false;
-                  installBtn.textContent = "🚀 Otomatik Kur";
-                }
-              }
-            }
-          }).catch((err) => console.error("[WebGPU Shim] Failed to register progress listener:", err));
         }
 
         console.log("[WebGPU Shim] Diagnostics successfully injected into modal.");

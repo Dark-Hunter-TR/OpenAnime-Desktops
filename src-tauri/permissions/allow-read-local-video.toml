@@ -1,19 +1,16 @@
 [[permission]]
 identifier = "allow-read-local-video"
-description = "Allows frontend to control local video streaming server (get port, register video routes)"
+description = "Allows frontend to use the local video server, local file picker and background music commands"
 
 [permission.commands]
 allow = [
     "get_local_video_port",
     "get_local_video_token",
-    "register_local_video",
     "pick_mp4_file",
     "read_file_head",
-    "get_super_opening_video_url",
     "get_super_opening_video_data",
     "list_bg_music_tracks",
     "get_bg_music_data",
     "add_custom_bg_music",
-    "remove_custom_bg_music",
-    "oa_get_logo_textures"
+    "remove_custom_bg_music"
 ]

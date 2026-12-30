@@ -390,8 +390,8 @@
       // 3. Çözünürlük al (read_file_head ile MP4 başlığından)
       var resolution = await detectResolution(filePath);
 
-      // 4. Dosya boyutu
-      var fileSize = await getFileSize(filePath);
+      // 4. Dosya boyutu (site şeması için 0 kabul edilir)
+      var fileSize = 0;
 
       // 5. videoId oluştur
       var epCount = parseInt(localStorage.getItem("local_lib_ep_counter") || "0") + 1;
@@ -585,7 +585,6 @@
       // tkhd → 't'=0x74 'k'=0x6B 'h'=0x68 'd'=0x64
       for (var i = 0; i < head.length - 20; i++) {
         if (head[i+4] === 0x74 && head[i+5] === 0x6B && head[i+6] === 0x68 && head[i+7] === 0x64) {
-          var boxSize = (head[i] << 24) | (head[i+1] << 16) | (head[i+2] << 8) | head[i+3];
           var version = head[i+8];
           // tkhd gövdesi (kutu başı i'den itibaren):
           //   size(4) + type(4) + version(1) + flags(3) = 12 byte header
@@ -617,12 +616,6 @@
           break;
         }
       }
-      return 0;
-    } catch(e) { return 0; }
-  }
-
-  async function getFileSize(filePath) {
-    try {
       return 0;
     } catch(e) { return 0; }
   }

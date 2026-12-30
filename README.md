@@ -82,6 +82,22 @@ flowchart TB
 
 ---
 
+## <img src="https://api.iconify.design/fluent/book-24-filled.svg?color=%2362cdfe&width=26&height=26" width="26" />&nbsp; Belgeler & OpenAnime Bulguları
+
+Ayrıntılı teknik notlar [`BELGELER/`](./BELGELER/README.md) altında konularına göre düzenlenmiştir:
+
+| Klasör | İçerik |
+| --- | --- |
+| **[OpenAnime Bulguları](./BELGELER/openanime-bulgulari/README.md)** | Sitenin SPA/oynatıcı davranışı, arayüz tasarım dili, token/SSE akışı ve arka plan oturumu üzerine bulgular |
+| **[Proje Analizleri](./BELGELER/proje-analizleri/)** | Uygulama içi akış diyagramları, performans/RAM/GPU analizleri ve teşhis raporları |
+| **[Gelişim Kaydı](./BELGELER/gelisim-kaydi/)** | Kronolojik gelişim raporu ve bilgi bankası |
+| **[Araçlar](./BELGELER/araclar/) & [Varlıklar](./BELGELER/varliklar/)** | DevTools test scriptleri ve Discord RPC görselleri |
+
+> [!NOTE]
+> Bu belgeler belirli tarihlerdeki kod incelemelerinin anlık görüntüleridir; satır numaraları zamanla kayabilir.
+
+---
+
 ## <img src="https://api.iconify.design/fluent/star-24-filled.svg?color=%2362cdfe&width=26&height=26" width="26" />&nbsp; Öne Çıkan Özellikler
 
 ### <img src="https://api.iconify.design/fluent/top-speed-24-filled.svg?color=%2362cdfe&width=22&height=22" width="22" />&nbsp; Donanım & GPU Optimizasyonu

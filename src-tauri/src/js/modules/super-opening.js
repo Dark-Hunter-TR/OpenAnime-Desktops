@@ -531,8 +531,6 @@
   // ⚙️ NATIVE SETTINGS CARD INJECTION (/settings)
   // ──────────────────────────────────────────────────────────────────────────
 
-  let _superOpeningMenuScrollHandler = null;
-
   function openSuperOpeningDropdownMenu(wrapper) {
     const menu = wrapper.querySelector("#tauri-super-opening-dropdown-menu");
     if (!menu) return;

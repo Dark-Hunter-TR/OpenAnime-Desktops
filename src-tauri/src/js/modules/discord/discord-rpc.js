@@ -136,17 +136,6 @@ window.addEventListener("popstate", () => {
   setTimeout(() => { if (typeof tryInjectSettings === 'function') tryInjectSettings(); }, 150);
 });
 
-function ensureAbsoluteUrl(url) {
-  if (!url) return url;
-  if (url.startsWith('//')) {
-    return 'https:' + url;
-  }
-  if (url.startsWith('/')) {
-    return window.location.origin + url;
-  }
-  return url;
-}
-
 function attachVideoListeners(video) {
   if (video.dataset.tauriListenersAttached) return;
   video.dataset.tauriListenersAttached = "true";

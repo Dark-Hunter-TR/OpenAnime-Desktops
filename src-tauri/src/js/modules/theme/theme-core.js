@@ -32,17 +32,6 @@
     return localStorage.getItem("active_theme_id") || null;
   }
 
-  function isThemeActive(themeId) {
-    if (themeId === "default") {
-      const activeId = getActiveThemeId();
-      return !activeId || activeId === "default";
-    }
-    return (
-      getActiveThemeId() === themeId &&
-      !!localStorage.getItem("theme_content_" + themeId)
-    );
-  }
-
   function applyThemeStyle(cssText) {
     try {
       let style = document.getElementById("openanime-midnight-theme-style");

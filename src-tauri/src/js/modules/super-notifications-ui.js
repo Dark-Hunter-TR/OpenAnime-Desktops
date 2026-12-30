@@ -200,7 +200,7 @@ function snInstallRequestMirror() {
   if (XHR && XHR.prototype) {
     const origOpen = XHR.prototype.open;
     const origSetHeader = XHR.prototype.setRequestHeader;
-    XHR.prototype.open = function (method, url) {
+    XHR.prototype.open = function (_method, url) {
       try {
         this.__snIsApi = !!url && String(url).indexOf(SN_API_HOST) !== -1;
       } catch (e) {}

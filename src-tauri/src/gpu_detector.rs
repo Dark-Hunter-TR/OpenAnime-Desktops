@@ -63,11 +63,6 @@ pub fn detect_pkg_manager() -> String {
 }
 
 #[allow(dead_code)]
-pub fn has_pkexec() -> bool {
-    fs::metadata("/usr/bin/pkexec").is_ok()
-}
-
-#[allow(dead_code)]
 pub fn check_missing_icds(vendor: &str) -> Vec<String> {
     let mut missing = Vec::new();
     let icd_dir = "/usr/share/vulkan/icd.d";
@@ -169,67 +164,4 @@ pub fn get_whitelisted_install_command(pkg_manager: &str, package_set: &str) -> 
 
         _ => None,
     }
-}
-
-#[tauri::command]
-pub async fn install_gpu_packages(
-    app: tauri::AppHandle,
-    package_set: String,
-) -> Result<(), String> {
-    use tauri::Emitter;
-
-    let pkg_manager = detect_pkg_manager();
-    if pkg_manager == "unknown" {
-        return Err("Bilinmeyen paket yöneticisi. Lütfen paketleri manuel olarak kurun.".to_string());
-    }
-
-    if !has_pkexec() {
-        return Err("Sistemde 'pkexec' bulunamadı. Lütfen paketleri terminal üzerinden manuel olarak kurun.".to_string());
-    }
-
-    let (args, command_display) = get_whitelisted_install_command(&pkg_manager, &package_set)
-        .ok_or_else(|| "Geçersiz veya yetkisiz paket kümesi isteği.".to_string())?;
-
-    println!("[GPU Installer] Running pkexec with command: {}", command_display);
-    
-    let app_clone = app.clone();
-    let pkg_manager_binary = match pkg_manager.as_str() {
-        "pacman" => "pacman",
-        "apt" => "apt",
-        "dnf" => "dnf",
-        "zypper" => "zypper",
-        _ => return Err("Bilinmeyen paket yöneticisi.".to_string()),
-    };
-
-    std::thread::spawn(move || {
-        let _ = app_clone.emit("openanime://install-progress", format!("Kurulum başlatılıyor: {}\nŞifre onayı bekleniyor...", command_display));
-        
-        let mut cmd = std::process::Command::new("pkexec");
-        cmd.arg(pkg_manager_binary);
-        cmd.args(&args);
-
-        match cmd.output() {
-            Ok(output) => {
-                let stdout = String::from_utf8_lossy(&output.stdout);
-                let stderr = String::from_utf8_lossy(&output.stderr);
-                
-                if output.status.success() {
-                    let _ = app_clone.emit(
-                        "openanime://install-progress",
-                        format!("{}\n\n✅ Kurulum başarıyla tamamlandı!\n\nDonanım hızlandırmanın aktifleşmesi için:\n1. OpenAnime uygulamasını kapatıp yeniden başlatın.\n2. Eğer donanım hızlandırma otomatik aktifleşmezse, terminalden şu komutla zorlayarak başlatabilirsiniz:\n   WEBKIT_FORCE_COMPOSITING_MODE=1 openanime", stdout)
-                    );
-                } else {
-                    let _ = app_clone.emit(
-                        "openanime://install-progress",
-                        format!("❌ Kurulum başarısız oldu veya iptal edildi (Hata Kodu: {}).\n\nHata Çıktısı:\n{}\n{}", output.status.code().unwrap_or(-1), stdout, stderr)
-                    );
-                }
-            }
-            Err(e) => {
-                let _ = app_clone.emit("openanime://install-progress", format!("❌ Sistem komutu çalıştırılamadı: {}", e));
-            }
-        }
-    });
-
-    Ok(())
 }

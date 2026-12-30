@@ -13,23 +13,10 @@ mod tls_detect;
 
 use std::sync::Arc;
 use std::time::Duration;
-use tauri::Manager;
 use tokio::sync::Mutex;
 
 pub use methods::DpiMethod;
 pub use settings::GoodbyeSettings;
-
-/// DPI atlatma durumunu frontend'e bildirir
-#[derive(Debug, Clone, serde::Serialize)]
-pub struct DpiStatus {
-    pub proxy_running: bool,
-    pub active_method_id: Option<u32>,
-    pub active_method_name: String,
-    pub is_blocking_detected: bool,
-    pub blocked_reason: String,
-    pub system_goodbye_running: bool,
-    pub connection_stage: String,
-}
 
 /// check_connection()'un detaylı sonucu
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
@@ -379,45 +366,6 @@ impl DpiProxyManager {
         }
     }
 
-    /// Mevcut durumu döndür (frontend için)
-    pub async fn get_status(&self) -> DpiStatus {
-        let method_name = {
-            let current = self.current_method.lock().await;
-            current
-                .as_ref()
-                .map(|m| m.name.clone())
-                .unwrap_or_else(|| "Direct (Bypass Yok)".to_string())
-        };
-
-        let settings = self.settings.lock().await;
-        DpiStatus {
-            proxy_running: settings.is_active,
-            active_method_id: settings.active_method_id,
-            active_method_name: method_name,
-            is_blocking_detected: settings.is_blocking_detected,
-            blocked_reason: settings.blocked_reason.clone(),
-            system_goodbye_running: settings.system_goodbye_running,
-            connection_stage: self.connection_stage.lock().await.clone(),
-        }
-    }
-
-}
-
-// ===== Tauri Komutları =====
-// (dpi_start_proxy/dpi_stop_proxy/dpi_check_connection/dpi_reset_settings/
-//  dpi_get_methods kaldırıldı — hiçbir JS/frontend'ten çağrılmıyordu; proxy
-//  yaşam döngüsü lib.rs setup arka plan akışından yönetiliyor.)
-
-#[tauri::command]
-pub async fn dpi_test_methods(app: tauri::AppHandle) -> Result<Option<u32>, String> {
-    let state = app.state::<DpiProxyManager>();
-    Ok(state.test_all_methods(&app).await)
-}
-
-#[tauri::command]
-pub async fn dpi_get_status(app: tauri::AppHandle) -> Result<DpiStatus, String> {
-    let state = app.state::<DpiProxyManager>();
-    Ok(state.get_status().await)
 }
 
 // ===== İç Yardımcılar =====
